@@ -20,6 +20,10 @@ BugX ChatGPT Skill 镜像。执行前用 `bugx engine path --name AGENT_GUIDE.md
 ## 启动交互适配：启动策略（无问卷）
 
 开工策略按 CLI 参数 > 项目 `.bugx/config.json` > 用户 `~/.bugx/config.json` > 系统默认值读取。在自治启动（--autonomous）模式下，常规启动不呈现云同步、审查方式、轮询、修复或提交问卷；在非自治交互模式下，由宿主调用原生问答控件呈现作战方案供用户确认（一键批准、微调或暂存稍后）。可选 MCP/探针不可用时自动回退到 Native Protocol Mode 与内置能力，不因缺少 session proof 要求重启。
+
+## 多宿主并发弹性调度（强制）
+
+多宿主并发审计时，禁止各宿主盲抢 `bugx_supervisor_claim`。宿主须先通过 `bugx_supervisor_start(caller_role="host")` 加入当前活跃生命周期，再优先调用 `bugx_supervisor_pull(caller_role="host", max_concurrency=..., ...)` 按在线宿主数与域粘性均分不重叠单元（`mine` 模式默认只读并发，`fix` 模式传 `write_access=true, isolate_worktree=true` 分配隔离写 worktree），把返回租约下发子 Worker 直接 `worker_start`；退出会话时调用 `bugx_supervisor_detach(caller_role="host")`。
 ## 宿主路由（先于意图分流）
 
 - **ZCode 宿主**：优先加载同插件 `bugx-zcode` skill（ZCode 专属手册：直驱路径、rpc 回退、坑位对策）。若当前会话未注册该 skill（新装 skill 需重启宿主会话才可见），直接按其核心结论执行：`workers` 预占后**由宿主会话直驱协议通道**（worker MCP 工具或 `bugx supervisor rpc --role worker`，caller_role=worker），勿默认为 worker 派发子代理；`run_sandboxed_probe` 必须携带本次 Task 的 lease_id/execution_id。
@@ -50,12 +54,13 @@ BugX ChatGPT Skill 镜像。执行前用 `bugx engine path --name AGENT_GUIDE.md
 5. **闭环**：缺陷必须给出最小独立复现脚本（PoC）与完整调用栈证据；使用 6 大标准汇报用词（只读检查、项目就绪、门禁就绪、测试执行、挖掘启动、挖掘完成）如实汇报。
 
 ### 3. 高频场景命令（覆盖 90% 日常调用）
+- **手册即时检索**：`bugx guide "<关键词>"`（官方热点同步 + 本地项目文档检索；离线加 `--offline`）
 - **环境诊断**：`bugx doctor --root <ROOT> --json`（`--repair-assets` 按需修复）
 - **启动与门禁**：先运行 `bugx engine --root <ROOT> status --json`；仅当状态为 `UNINITIALIZED` 时运行 `bugx engine --root <ROOT> pre` 自动准备新项目。挖掘启动不要先调用 `bugx init`；它是独立 CLI 初始化操作，不替代 status/pre 状态机。若状态为 `FATAL_BLOCKED`、其他阻断状态或检查失败，保留现场并停止；禁止用 `init`、`reset` 或 `--force` 绕过门禁。
 - **单点复现与变异**：`bugx test-generate --root <ROOT> --scope <PATH::SYM> --out <FILE>` / `bugx test-verify verify --scope <SCOPE>`
 - **Supervisor 与并发排查**：`bugx supervisor status --root <ROOT>`
 - **脱敏飞轮与日志**：`bugx telemetry inspect` / `bugx log --root <ROOT> --errors`
-- **双轨报告与预览**：`bugx report both --eval-dir evals/oss --out evals/oss` / `bugx report serve --port 18991`
+- **双轨报告与预览**：`bugx report both --eval-dir verification/evals/oss --out verification/evals/oss` / `bugx report serve --port 18991`
 
 ### 4. 紧凑型命令全景雷达（43 个顶层命令分类索引）
 如需调用以下命令，通过 `bugx help <命令>` 动态获取具体参数与子命令，严禁盲猜：
@@ -66,7 +71,7 @@ BugX ChatGPT Skill 镜像。执行前用 `bugx engine path --name AGENT_GUIDE.md
 
 ### 5. 核心军规与废弃命令重定向
 - **阻断不授权暴力修复**：`FATAL_BLOCKED` 严禁使用 `init`、`reset`、`--force` 绕过，先保留报告和日志。
-- **废弃命令重定向**：`matrix` -> `bugx audit`；`console` -> `bugx report serve`；`watch` -> `bugx log --watch`；`test` 为内部脚本改用 `scripts/test_selector.py`。
+- **废弃命令重定向**：`matrix` -> `bugx audit`；`console` -> `bugx report serve`；`watch` -> `bugx log --watch`；`test` 不是公共命令。开发验证请在仓库外生成最小临时验证脚本，或运行被测目标项目自带的测试，完成后删除过程文件。
 
 
 # BugX L0 路由入口（系统最高原则与阶段调度器）
