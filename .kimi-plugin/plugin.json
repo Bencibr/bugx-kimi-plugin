@@ -1,6 +1,6 @@
 {
   "name": "bugx",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Autonomous code review and testing agent. Catches hidden deep bugs for developers, automates black-box, functional, and performance testing for QA, and ensures rock-solid software delivery.",
   "homepage": "https://bugx.dev",
   "author": {
@@ -36,50 +36,5 @@
       "dark": "#0284c7"
     },
     "iconUrl": "https://bugx.dev/brand-mark.svg"
-  },
-  "mcpServers": {
-    "bugx-supervisor": {
-      "command": "npx",
-      "args": [
-        "--yes",
-        "--quiet",
-        "bugx-cli",
-        "mcp",
-        "serve",
-        "--root",
-        ".",
-        "--role",
-        "host"
-      ]
-    },
-    "bugx-supervisor-worker": {
-      "command": "npx",
-      "args": [
-        "--yes",
-        "--quiet",
-        "bugx-cli",
-        "mcp",
-        "serve",
-        "--root",
-        ".",
-        "--role",
-        "worker"
-      ]
-    },
-    "bugx-docs": {
-      "command": "npx",
-      "args": [
-        "--yes",
-        "--quiet",
-        "bugx-cli",
-        "mcp",
-        "docs",
-        "serve",
-        "--root",
-        ".",
-        "--db",
-        ".bugx/knowledge/docs.sqlite3"
-      ]
-    }
   }
 }

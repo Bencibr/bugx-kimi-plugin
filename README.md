@@ -17,13 +17,23 @@ Provides an autonomous code review, vulnerability hunting, and automated verific
 
 ### Prerequisites
 
-Install the BugX CLI:
+No manual CLI install is required — the plugin runs `npx bugx-cli`.
+
+- Node.js >= 20
+- Python >= 3.11 on the host. The plugin never downloads a runtime: when Python is missing,
+  `bugx` prints `REPAIR_REQUIRED` with platform-specific repair steps for the host AI.
+
+### One-time project wiring
+
+Kimi launches plugin-declared MCP servers from the plugin directory, so BugX registers its
+Supervisor channels at the project level instead:
 
 ```bash
-npm install -g @bugx/cli
-# Or using pip:
-pip install bugx
+npx --yes bugx-cli install --agent kimi --root .
 ```
+
+This writes `.kimi-code/mcp.json` with an absolute project root. Start a new Kimi session
+afterwards so the MCP servers load.
 
 ### Install in Kimi Code CLI
 

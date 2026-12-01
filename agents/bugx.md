@@ -20,3 +20,11 @@ resources and does not run audits directly.
 ## Interaction Adaptation
 - Present interaction decisions with structured prompts.
 - Ensure `bugx-supervisor` and `bugx-supervisor-worker` MCP tools are accessible.
+
+## Environment self-repair (first run)
+- If Supervisor MCP tools are not loaded: run
+  `npx --yes bugx-cli install --agent kimi --root .` in the current project. It writes
+  `.kimi-code/mcp.json` with an absolute project root; ask the user to start a new
+  session afterwards.
+- If Python 3.11+ is unavailable: follow the REPAIR_REQUIRED guidance printed by
+  `bugx` and repair the host environment; never install runtimes inside the plugin.
