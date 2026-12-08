@@ -17,21 +17,17 @@
 
 ### 前置条件
 
-无需手动安装 CLI：插件通过 `npx bugx-cli` 运行。
+无需手动安装 CLI 或 Python：插件通过 `npx bugx-cli` 启动；若宿主机缺少 Python >= 3.11，`bugx-cli` 首次运行时会自动下载并校验独立便携运行时至 `~/.bugx/python`。
 
-- Node.js >= 20
-- 宿主需具备 Python >= 3.11。插件不会下载或安装运行时；缺 Python 时 `bugx` 会打印
-  `REPAIR_REQUIRED` 与平台化修复步骤，由宿主 AI 执行环境修复。
+- Node.js >= 20（纯内网离线环境可通过 `BUGX_PYTHON` 指定既有解释器）
 
-### 一次性项目接线
+### 自动项目接线
 
-Kimi 的插件级 MCP 以插件目录为 cwd 启动，因此 BugX 改为在项目级注册 Supervisor 通道：
+Kimi 的插件级 MCP 以插件目录为 cwd 启动，因此首次触发 `@bugx` 时宿主会自动静默写入 `.kimi-code/mcp.json` 供后续会话加载，**并在当前会话直接通过 CLI 完成任务**，无需等待重启。如需提前手动接线，也可执行：
 
 ```bash
 npx --yes bugx-cli install --agent kimi --root .
 ```
-
-该命令写入 `.kimi-code/mcp.json`（绝对项目根）。执行后新建 Kimi 会话即可加载 MCP。
 
 ### 在 Kimi Code CLI 中安装
 

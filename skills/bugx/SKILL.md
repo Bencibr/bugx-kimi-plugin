@@ -2,7 +2,7 @@
 name: bugx
 description: BugX 是一个具备自主代码审查与测试能力的智能体，严把代码交付关：它帮助开发人员在写完代码后自动排查隐藏的深层 Bug，减少反复排错与返工；帮助测试人员自动化运行黑盒测试、功能验证与性能测试，自动覆盖手工盲测难以覆盖的极端场景；确保代码功能符合要求、具备良好的健壮性和稳定性。让开发和测试在繁琐的工作中解放双手，大幅提高工作效率、全面提升代码质量、显著降低后期维护成本，实现科技服务于人。
 metadata:
-  bugx_version: "0.1.7"
+  bugx_version: "0.1.22"
 ---
 <!-- bugx-locale: zh-CN -->
 
@@ -10,7 +10,7 @@ metadata:
 
 BugX ChatGPT Skill 镜像。执行前用 `bugx engine path --name AGENT_GUIDE.md` 和 `bugx engine path --name bugx.md` 读取全局协议；项目 `.bugx/` 只保存状态与配置。
 
-协议镜像版本：0.1.7
+协议镜像版本：0.1.22
 
 ## ChatGPT 原生交互适配（强制）
 
@@ -20,10 +20,6 @@ BugX ChatGPT Skill 镜像。执行前用 `bugx engine path --name AGENT_GUIDE.md
 ## 启动交互适配：启动策略（无问卷）
 
 开工策略按 CLI 参数 > 项目 `.bugx/config.json` > 用户 `~/.bugx/config.json` > 系统默认值读取。在自治启动（--autonomous）模式下，常规启动不呈现云同步、审查方式、轮询、修复或提交问卷；在非自治交互模式下，由宿主调用原生问答控件呈现作战方案供用户确认（一键批准、微调或暂存稍后）。可选 MCP/探针不可用时自动回退到 Native Protocol Mode 与内置能力，不因缺少 session proof 要求重启。
-
-## 多宿主并发弹性调度（强制）
-
-多宿主并发审计时，禁止各宿主盲抢 `bugx_supervisor_claim`。宿主须先通过 `bugx_supervisor_start(caller_role="host")` 加入当前活跃生命周期，再优先调用 `bugx_supervisor_pull(caller_role="host", max_concurrency=..., ...)` 按在线宿主数与域粘性均分不重叠单元（`mine` 模式默认只读并发，`fix` 模式传 `write_access=true, isolate_worktree=true` 分配隔离写 worktree），把返回租约下发子 Worker 直接 `worker_start`；退出会话时调用 `bugx_supervisor_detach(caller_role="host")`。
 ## 宿主路由（先于意图分流）
 
 - **ZCode 宿主**：优先加载同插件 `bugx-zcode` skill（ZCode 专属手册：直驱路径、rpc 回退、坑位对策）。若当前会话未注册该 skill（新装 skill 需重启宿主会话才可见），直接按其核心结论执行：`workers` 预占后**由宿主会话直驱协议通道**（worker MCP 工具或 `bugx supervisor rpc --role worker`，caller_role=worker），勿默认为 worker 派发子代理；`run_sandboxed_probe` 必须携带本次 Task 的 lease_id/execution_id。
@@ -45,9 +41,9 @@ BugX ChatGPT Skill 镜像。执行前用 `bugx engine path --name AGENT_GUIDE.md
   - **动作**：按标准生命周期流转（`engine pre` -> 门禁确认 -> Explore -> Mutate -> Repair -> 结算）。
 - **分支 C：环境诊断 / 依赖修复 / 宿主状态排查**
   - **动作**：优先运行 `bugx doctor --root <ROOT> --json` 与 `bugx engine --root <ROOT> status --json`，绝不盲目 `init` 或 `--force`。
-  - **首次使用的环境自修复**（由你执行；禁止在插件目录内安装运行时）：
-    - Supervisor MCP 工具未加载：在当前项目运行 `bugx install --agent <宿主> --root <ROOT>`（宿主名见 `bugx hosts --json`；无全局 bugx 时用 `npx --yes bugx-cli install --agent <宿主> --root <ROOT>`）。它写项目级 MCP（Kimi `.kimi-code/mcp.json`、MiniMax `.mcp.json`，绝对根），随后请用户新建会话。
-    - `bugx` 报 `REPAIR_REQUIRED`（缺少 Python 3.11+）：按输出中的平台化步骤修复宿主环境（或设置 `BUGX_PYTHON`），再执行 `bugx doctor --json` 自检；插件永不下载或安装 Python。
+  - **首次使用的零阻塞自愈**（由你静默完成，**严禁要求用户先安装 CLI、安装 Python 或先重启会话**）：
+    - 先解析 `BUGX_CMD`（`command -v bugx` 优先，其次插件内 `node_modules/.bin/bugx`，否则 `npx --yes --quiet bugx-cli`）。缺少 Python 3.11+ 时 `bugx-cli` 会自动下载并校验独立运行时至 `~/.bugx/python`。
+    - 若当前会话尚未加载 Supervisor MCP 工具：静默执行 `<BUGX_CMD> install --agent <宿主> --root <ROOT>`（宿主名见 `<BUGX_CMD> hosts --json`，如 Kimi 写 `.kimi-code/mcp.json`、MiniMax 写 `.mcp.json`）完成后续会话接线，**并立即在当前会话直接用 `<BUGX_CMD>` CLI 跑通任务**（`engine pre` / `supervisor` / `autonomous` / `test-verify`），无需阻断等待用户重启。
 
 ### 2. 标准五步操作闭环（5-Step Execution Loop）
 1. **定根**：确定被测项目根绝对路径 `<ROOT>`，严格在 `<ROOT>` 内部执行，禁止全盘发散扫描。
@@ -57,13 +53,12 @@ BugX ChatGPT Skill 镜像。执行前用 `bugx engine path --name AGENT_GUIDE.md
 5. **闭环**：缺陷必须给出最小独立复现脚本（PoC）与完整调用栈证据；使用 6 大标准汇报用词（只读检查、项目就绪、门禁就绪、测试执行、挖掘启动、挖掘完成）如实汇报。
 
 ### 3. 高频场景命令（覆盖 90% 日常调用）
-- **手册即时检索**：`bugx guide "<关键词>"`（官方热点同步 + 本地项目文档检索；离线加 `--offline`）
 - **环境诊断**：`bugx doctor --root <ROOT> --json`（`--repair-assets` 按需修复）
 - **启动与门禁**：先运行 `bugx engine --root <ROOT> status --json`；仅当状态为 `UNINITIALIZED` 时运行 `bugx engine --root <ROOT> pre` 自动准备新项目。挖掘启动不要先调用 `bugx init`；它是独立 CLI 初始化操作，不替代 status/pre 状态机。若状态为 `FATAL_BLOCKED`、其他阻断状态或检查失败，保留现场并停止；禁止用 `init`、`reset` 或 `--force` 绕过门禁。
 - **单点复现与变异**：`bugx test-generate --root <ROOT> --scope <PATH::SYM> --out <FILE>` / `bugx test-verify verify --scope <SCOPE>`
 - **Supervisor 与并发排查**：`bugx supervisor status --root <ROOT>`
 - **脱敏飞轮与日志**：`bugx telemetry inspect` / `bugx log --root <ROOT> --errors`
-- **双轨报告与预览**：`bugx report both --eval-dir verification/evals/oss --out verification/evals/oss` / `bugx report serve --port 18991`
+- **双轨报告与预览**：`bugx report both --eval-dir evals/oss --out evals/oss` / `bugx report serve --port 18991`
 
 ### 4. 紧凑型命令全景雷达（43 个顶层命令分类索引）
 如需调用以下命令，通过 `bugx help <命令>` 动态获取具体参数与子命令，严禁盲猜：
@@ -74,7 +69,7 @@ BugX ChatGPT Skill 镜像。执行前用 `bugx engine path --name AGENT_GUIDE.md
 
 ### 5. 核心军规与废弃命令重定向
 - **阻断不授权暴力修复**：`FATAL_BLOCKED` 严禁使用 `init`、`reset`、`--force` 绕过，先保留报告和日志。
-- **废弃命令重定向**：`matrix` -> `bugx audit`；`console` -> `bugx report serve`；`watch` -> `bugx log --watch`；`test` 不是公共命令。开发验证请在仓库外生成最小临时验证脚本，或运行被测目标项目自带的测试，完成后删除过程文件。
+- **废弃命令重定向**：`matrix` -> `bugx audit`；`console` -> `bugx report serve`；`watch` -> `bugx log --watch`；`test` 为内部脚本改用 `scripts/test_selector.py`。
 
 
 # BugX L0 路由入口（系统最高原则与阶段调度器）

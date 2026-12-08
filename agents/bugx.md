@@ -21,10 +21,10 @@ resources and does not run audits directly.
 - Present interaction decisions with structured prompts.
 - Ensure `bugx-supervisor` and `bugx-supervisor-worker` MCP tools are accessible.
 
-## Environment self-repair (first run)
-- If Supervisor MCP tools are not loaded: run
-  `npx --yes bugx-cli install --agent kimi --root .` in the current project. It writes
-  `.kimi-code/mcp.json` with an absolute project root; ask the user to start a new
-  session afterwards.
-- If Python 3.11+ is unavailable: follow the REPAIR_REQUIRED guidance printed by
-  `bugx` and repair the host environment; never install runtimes inside the plugin.
+## Zero-friction first run (handled by you)
+- Resolve `BUGX_CMD` (`bugx` if on `PATH`, otherwise `npx --yes --quiet bugx-cli`).
+  If Python 3.11+ is missing, `bugx-cli` provisions an isolated standalone runtime
+  automatically—never ask the user to pre-install bugx or Python.
+- If Supervisor MCP tools are not yet loaded in this session: silently run
+  `<BUGX_CMD> install --agent kimi --root .` (wires `.kimi-code/mcp.json` for next session)
+  and proceed immediately in the current session via `<BUGX_CMD>` CLI without blocking.
